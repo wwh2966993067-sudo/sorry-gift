@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>给最特别的你</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            overflow-x: hidden;
+            background: #f0f4f8;
+        }
+
+        .handwriting {
+            font-family: 'Ma Shan Zheng', cursive;
+        }
+
+        /* 浮动背景动画 */
+        .floating-bg {
+            position: fixed;
+            width: 100vw;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            overflow: hidden;
+            background: linear-gradient(120deg, #a1c4fd 0%, #c2e9fb 100%);
+            transition: background 1s ease;
+        }
+
+        .blob {
+            position: absolute;
+            filter: blur(40px);
+            z-index: -1;
+            opacity: 0.6;
+            animation: move 10s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(0, 0) scale(1); }
+            to { transform: translate(20px, -20px) scale(1.1); }
+        }
+
+        .letter-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .letter-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 光标闪烁 */
+        .cursor::after {
+            content: '|';
+            animation: blink 1s infinite;
+            color: #d1d5db; 
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .heartbeat {
+            animation: heartbeat 1.5s infinite;
+        }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            14% { transform: scale(1.1); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.1); }
+            70% { transform: scale(1); }
+        }
+        
+        /* 按钮禁用状态 */
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen text-gray-800 relative selection:bg-pink-200 selection:text-pink-900">
+
+    <div class="floating-bg">
+        <div class="blob bg-purple-300 w-64 h-64 rounded-full top-10 left-10 mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
+        <div class="blob bg-yellow-300 w-64 h-64 rounded-full top-10 right-10 mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
+        <div class="blob bg-pink-300 w-64 h-64 rounded-full -bottom-8 left-20 mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+    </div>
+
+    <main class="w-full max-w-lg p-6 relative z-10">
+        
+        <div class="letter-card rounded-3xl p-8 border border-white/50 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400"></div>
+
+            <!-- 状态表情 -->
+            <div class="text-center mb-6 transition-all duration-500" id="emoji-container">
+                <div class="relative inline-block">
+                    <div class="text-8xl filter drop-shadow-lg transform transition-transform duration-500 hover:scale-110" id="main-emoji">🥺</div>
+                    <i class="fas fa-heart text-pink-500 absolute -top-2 -right-2 text-2xl opacity-0 transition-opacity duration-500" id="heart-deco"></i>
+                </div>
+                <h1 class="text-3xl font-bold mt-4 text-gray-800 handwriting tracking-wider" id="title-text">请听我说...</h1>
+            </div>
+
+            <!-- 信件内容区 -->
+            <div class="bg-white/50 rounded-xl p-6 min-h-[160px] mb-8 border border-gray-100 shadow-inner relative flex flex-col justify-center items-center">
+                <!-- 增加了 text-center 类来实现文案居中 -->
+                <p id="typewriter-text" class="text-lg leading-loose text-gray-700 font-medium cursor whitespace-pre-line text-center w-full"></p>
+                <!-- 初始提示 -->
+                <p id="start-hint" class="text-gray-400 text-center text-sm absolute w-full left-0 top-1/2 -translate-y-1/2 pointer-events-none transition-opacity duration-300">
+                    (点击下方按钮)
+                </p>
+            </div>
+
+            <!-- 按钮区 -->
+            <div class="flex flex-col gap-4" id="action-area">
+                <button id="action-btn" onclick="handleInteraction()" class="group relative w-full py-4 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white font-bold text-lg shadow-lg hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 overflow-hidden active:scale-95">
+                    <span class="relative z-10 flex items-center justify-center gap-2" id="btn-text">
+                        <i class="fas fa-hand-holding-heart"></i> 原谅你了
+                    </span>
+                    <div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                </button>
+            </div>
+
+            <!-- 成功消息 -->
+            <div id="success-message" class="hidden text-center animate-fade-in-up">
+                <h2 class="text-2xl font-bold text-pink-600 handwriting mb-2">感谢宝宝！</h2>
+                <p class="text-gray-600 text-lg">带你吃顿好的！🍲✨</p>
+            </div>
+        </div>
+        
+        <div class="text-center mt-6 text-gray-500 text-xs opacity-60">
+            Created with sincere regret ❤️
+        </div>
+    </main>
+
+    <script>
+        // 层层递进的道歉文案 (已更新)
+        const apologySteps = [
+            "对不起宝宝",
+            "我知道错了",
+            "我再也不敷衍了，我已经意识到了这次的错误",
+            "求宽宏大量的宝宝原谅小人 🧎"
+        ];
+
+        let currentStep = 0;
+        let isTyping = false;
+        
+        const textElement = document.getElementById("typewriter-text");
+        const startHint = document.getElementById("start-hint");
+        const btnText = document.getElementById("btn-text");
+        const actionBtn = document.getElementById("action-btn");
+        const mainEmoji = document.getElementById("main-emoji");
+        const actionArea = document.getElementById("action-area");
+        const successMessage = document.getElementById("success-message");
+        const heartDeco = document.getElementById("heart-deco");
+
+        function handleInteraction() {
+            // 如果正在打字，不响应点击，防止乱序
+            if (isTyping) return;
+
+            // 隐藏初始提示
+            if (currentStep === 0) {
+                startHint.style.opacity = '0';
+            }
+
+            if (currentStep < apologySteps.length) {
+                // 进入打字模式
+                isTyping = true;
+                actionBtn.disabled = true; // 暂时禁用按钮，表示正在说话
+                
+                // 获取当前要说的这句话
+                const textToType = apologySteps[currentStep];
+                
+                // 如果不是第一句，先换行
+                if (currentStep > 0) {
+                    textElement.innerHTML += '<br><br>'; 
+                }
+
+                typeWriter(textToType, 0, () => {
+                    //这一句打完后的回调
+                    isTyping = false;
+                    currentStep++;
+                    actionBtn.disabled = false; // 恢复按钮
+                    
+                    // 按钮文字小彩蛋 (可选，让交互更生动)
+                    if (currentStep < apologySteps.length) {
+                         // 还没说完，按钮保持原样
+                    } else {
+                        // 说完了最后一句，准备真正的原谅
+                         btnText.innerHTML = '<i class="fas fa-check-circle"></i> 真的原谅你了';
+                    }
+                });
+
+            } else {
+                // 所有话都说完了，执行原谅特效
+                forgiveMe();
+            }
+        }
+
+        function typeWriter(text, index, callback) {
+            if (index < text.length) {
+                textElement.innerHTML += text.charAt(index);
+                // 调慢速度：100ms 基础速度 + 随机波动，更有书写感
+                const randomSpeed = 100 + Math.random() * 80; 
+                setTimeout(() => typeWriter(text, index + 1, callback), randomSpeed);
+            } else {
+                if (callback) callback();
+            }
+        }
+
+        function forgiveMe() {
+            // 1. 改变表情
+            mainEmoji.innerText = "🥰";
+            mainEmoji.classList.add("heartbeat");
+            heartDeco.classList.remove("opacity-0");
+            heartDeco.classList.add("animate-bounce");
+            
+            // 修改标题
+            document.getElementById("title-text").innerText = "感谢宝宝";
+
+            // 2. 暖色背景
+            document.querySelector('.floating-bg').style.background = "linear-gradient(120deg, #f6d365 0%, #fda085 100%)";
+
+            // 3. 隐藏按钮，显示承诺
+            actionArea.style.display = 'none';
+            successMessage.classList.remove('hidden');
+            
+            // 4. 撒花
+            triggerConfetti();
+            setTimeout(() => triggerConfetti(), 500);
+            setTimeout(() => triggerConfetti(), 1200);
+        }
+
+        function triggerConfetti() {
+            const count = 200;
+            const defaults = { origin: { y: 0.7 } };
+            function fire(particleRatio, opts) {
+                confetti(Object.assign({}, defaults, opts, {
+                    particleCount: Math.floor(count * particleRatio)
+                }));
+            }
+            fire(0.25, { spread: 26, startVelocity: 55 });
+            fire(0.2, { spread: 60 });
+            fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8 });
+            fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 });
+            fire(0.1, { spread: 120, startVelocity: 45 });
+        }
+    </script>
+</body>
+</html>
